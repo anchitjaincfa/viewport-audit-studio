@@ -1,0 +1,46 @@
+name: Browser evidence audit
+
+on:
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: HTTPS Vercel deployment origin (for example https://example.vercel.app)
+        required: true
+        type: string
+      paths_json:
+        description: JSON array of up to six same-origin paths
+        required: false
+        default: '["/"]'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      AUDIT_TARGET_URL: ${{ inputs.site_url }}
+      AUDIT_PATHS_JSON: ${{ inputs.paths_json }}
+      AUDIT_OUTPUT: evidence
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install pinned audit dependencies
+        run: npm install --prefix audit --no-package-lock --ignore-scripts
+      - name: Install Chromium and system libraries
+        run: ./audit/node_modules/.bin/playwright install --with-deps chromium
+      - name: Run bounded browser audit
+        run: node audit/runner.mjs
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-evidence-${{ github.run_id }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 14
