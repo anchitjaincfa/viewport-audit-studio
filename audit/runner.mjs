@@ -53,10 +53,10 @@ function validateInputs() {
   manifest.target = { origin: url.origin, paths };
   return { origin: url.origin, paths };
 }
-async function saveManifest() {
+async function saveManifest(final = false) {
   await mkdir(output, { recursive: true });
   manifest.finishedAt = new Date().toISOString();
-  manifest.runStatus = failed ? (manifest.captures.length ? 'partial' : 'blocked') : 'complete';
+  manifest.runStatus = final && !failed ? 'complete' : (manifest.captures.length ? 'partial' : 'blocked');
   await writeFile(join(output, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 }
 async function audit() {
@@ -217,6 +217,6 @@ try {
   failed = true;
 } finally {
   if (browser) await browser.close().catch(() => {});
-  await saveManifest();
+  await saveManifest(true);
 }
 if (failed) process.exitCode = 1;
