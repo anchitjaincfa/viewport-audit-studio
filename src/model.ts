@@ -45,7 +45,7 @@ export function save(data:Data):boolean { try { localStorage.setItem(key,JSON.st
 export const evidenceLabel=(v:EvidenceClass):string=>({'native-screenshot':'Native screenshot','browser-emulation':'Browser emulation','owner-supplied':'Owner supplied','demo-sample':'Sample only'}[v]);
 export const readiness=(_data:Data,p:Project):{done:number,total:number,percent:number}=>{const done=checks.filter(([k])=>p.checklist[k]).length;return {done,total:checks.length,percent:Math.round(done/checks.length*100)}};
 export const canClaimNative=(_items:Evidence[]):boolean=>false; // A user-uploaded image cannot verify native device behavior.
-export const reportLabel=(p:Project,items:Evidence[]):string=>p.isDemo?'SAMPLE REPORT — no real audit performed':'DRAFT REPORT — native behavior unverified';
+export const reportLabel=(p:Project,_items:Evidence[]):string=>p.isDemo?'SAMPLE REPORT — no real audit performed':'DRAFT REPORT — native behavior unverified';
 const dbName='viewport-audit-studio-images';
 const storeName='images';
 export function imageDb():Promise<IDBDatabase>{return new Promise((resolve,reject)=>{const req=indexedDB.open(dbName,1);req.onupgradeneeded=()=>req.result.createObjectStore(storeName);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
