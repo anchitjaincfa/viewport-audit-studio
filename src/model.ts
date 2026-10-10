@@ -5,11 +5,24 @@ export type FindingStatus = 'open' | 'reviewing' | 'resolved';
 export type Stage = 'new' | 'contacted' | 'proposal' | 'won' | 'lost';
 export type CoverageStatus = 'untested' | 'tested' | 'skipped' | 'blocked' | 'unsupported';
 export const profiles = [{id:'duo-web-v1',version:'1.0',label:'Duo-inspired web viewport audit',limit:'Desktop Chromium widths only; no native, hinge, Safari, or hardware claim.'},{id:'native-upload-v1',version:'1.0',label:'Operator-supplied native evidence',limit:'Images and device details are supplied by the operator; no automatic device verification.'}] as const;
+export const rules = [
+  {id:'resize-reflow',title:'Content reflows across widths',fix:'Use flexible layout constraints and verify content remains reachable after resize.'},
+  {id:'state-continuity',title:'Task state survives resize',fix:'Keep input, navigation and scroll state stable when the viewport changes.'},
+  {id:'safe-area',requiresNative:true,title:'Controls avoid obscured areas',fix:'Keep essential controls clear of cutouts, overlays and safe-area insets.'},
+  {id:'navigation',title:'Navigation stays usable',fix:'Adapt navigation density and placement without hiding core destinations.'},
+  {id:'dialog',title:'Dialogs fit available space',fix:'Size and position dialogs to the current viewport and keep actions visible.'},
+  {id:'keyboard',requiresNative:true,title:'Forms remain usable with keyboard',fix:'Keep focused fields and submit actions visible when the keyboard appears.'},
+  {id:'touch-target',title:'Controls remain operable',fix:'Increase small targets and spacing around frequently used actions.'},
+  {id:'media',title:'Images and media adapt',fix:'Constrain media to available space without clipping essential content.'},
+  {id:'orientation',requiresNative:true,title:'Orientation changes preserve use',fix:'Reflow content and keep task state when orientation changes.'},
+  {id:'text-scale',title:'Large text remains readable',fix:'Allow text to wrap and controls to expand without truncation.'}
+] as const;
+export const rulePackVersion='1.0';
 export const scenarios = [['outer-portrait','Outer display · portrait'],['outer-landscape','Outer display · landscape'],['expanded-portrait','Expanded display · portrait'],['expanded-landscape','Expanded display · landscape'],['resize','In-place resize and state'],['keyboard','Keyboard and form overlays'],['navigation','Navigation and dialogs'],['text','Large text and focus'],['theme','Light and dark appearance'],['core','Core task completion']] as const;
 export interface Client { id:string; name:string; email:string; company:string; notes:string; stage:Stage; }
-export interface Project { id:string; clientId:string; name:string; url:string; platform:string; notes:string; createdAt:string; isDemo:boolean; checklist:Record<string,boolean>; profileId?:string; coverage?:Record<string,CoverageStatus>; coverageNotes?:Record<string,string>; }
+export interface Project { id:string; clientId:string; name:string; url:string; platform:string; notes:string; createdAt:string; isDemo:boolean; checklist:Record<string,boolean>; profileId?:string; consentNote?:string; coverage?:Record<string,CoverageStatus>; coverageNotes?:Record<string,string>; }
 export interface Evidence { id:string; projectId:string; title:string; screen:string; state:string; evidenceClass:EvidenceClass; runStatus:RunStatus; observedAt:string; notes:string; imageId?:string; source?:string; sha256?:string; }
-export interface Finding { id:string; projectId:string; title:string; severity:Severity; status:FindingStatus; approved?:boolean; category:string; description:string; impact:string; recommendation:string; evidenceIds:string[]; }
+export interface Finding { id:string; projectId:string; title:string; severity:Severity; status:FindingStatus; approved?:boolean; ruleId?:string; ruleVersion?:string; category:string; description:string; impact:string; recommendation:string; evidenceIds:string[]; }
 export interface Data { version:1; clients:Client[]; projects:Project[]; evidence:Evidence[]; findings:Finding[]; selectedProjectId:string|null; }
 export const checks = [
   ['intake','Confirm product URL, contact, and audit scope'],
