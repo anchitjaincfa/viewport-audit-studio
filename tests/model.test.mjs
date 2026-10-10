@@ -1,0 +1,7 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {blank,canClaimNative,cleanUrl,demo,importManifest,readiness,reportLabel} from '../src/model.ts';
+test('URL normalization and unsafe schemes',()=>{assert.equal(cleanUrl('example.com/'), 'https://example.com/');assert.equal(cleanUrl('javascript:alert(1)'), '');});
+test('sample is explicitly labeled and cannot claim native verification',()=>{const d=demo(),p=d.projects[0];assert.equal(p.isDemo,true);assert.match(reportLabel(p,d.evidence),/SAMPLE/);assert.equal(canClaimNative(d.evidence),false);assert.equal(readiness(d,p).total,11);});
+test('native claim requires image and completed status',()=>{const e={id:'1',projectId:'p',title:'',screen:'',state:'',evidenceClass:'native-screenshot',runStatus:'completed',observedAt:'',notes:''};assert.equal(canClaimNative([e]),false);e.imageId='image';assert.equal(canClaimNative([e]),true);e.runStatus='planned';assert.equal(canClaimNative([e]),false);});
+test('manifest imports only browser emulation and linked findings',()=>{const d=blank();const r=importManifest(d,'p',{schemaVersion:1,captures:[{path:'/',state:'outer',screenshot:'x.png'}],findings:[{rule:'overflow',severity:'high',state:'outer',details:'Clipped'}]});assert.deepEqual(r,{evidence:1,findings:1});assert.equal(d.evidence[0].evidenceClass,'browser-emulation');assert.equal(d.findings[0].evidenceIds[0],d.evidence[0].id);});
