@@ -2,7 +2,7 @@
 
 ## System boundary
 
-Release 1 is a Vercel-hosted UI sourced from a private GitHub repository. It stores a user's projects in that browser and supports explicit export/import. It has no shared database or server-side custody unless a later backend is provisioned. The UI can demonstrate capture workflows and ingest genuine artifacts, but it must never imply a capture occurred merely because a target URL was entered. A remote capture runner is a separate deployment milestone.
+Release 1 is a Vercel-hosted UI sourced from a private GitHub repository. It stores a user's projects in that browser and supports explicit export/import. It has no shared database or server-side custody unless a later backend is provisioned. The UI accepts an operator-imported manifest/screenshots from a manually dispatched GitHub Actions Chromium runner. The workflow artifact stays private with short retention and is never committed; the operator downloads and imports it. No GitHub token is placed in the frontend. The UI must never imply a capture occurred merely because a target URL was entered. An automated queued capture service is a separate deployment milestone.
 
 A later service layer adds authenticated organizations, metadata database, object storage, capture workers, queues, and integrations. The server owns access decisions and immutable run records; the browser renders and edits drafts. GitHub Actions builds/tests; Vercel hosts previews and production; branch and deployment credentials are restricted.
 
@@ -26,28 +26,29 @@ A later service layer adds authenticated organizations, metadata database, objec
 | SIMULATOR | Recorded Xcode simulator run | Xcode/runtime/simulator model, app build, commands/trace, artifact hashes | "Tested in iPhone Duo Simulator" only for an actual run |
 | HARDWARE | Physical device run | Device model, OS/build, operator, capture chain, artifact hashes | "Hardware tested" only after physical run |
 
-An evidence class is immutable for an artifact. More rigorous evidence requires a new artifact and run, not relabeling. A single report may include multiple classes; each finding points to its evidence. Captures can be partial or blocked. Claims render from the linked evidence, not an editable badge.
+An evidence class is immutable for an artifact. Reviewer verification is a separate field and does not silently upgrade the evidence class. A checksum on an imported bundle proves the file was not changed after capture; it does not independently attest where it came from. More rigorous evidence requires a new artifact and run, not relabeling. A single report may include multiple classes; each finding points to its evidence. Captures can be partial or blocked. Claims render from the linked evidence, not an editable badge.
 
 ## Suggested versioned data model
 
 Project {id, schemaVersion, name, targetKind, target, owner, consent, visibility, createdAt, updatedAt}
 Profile {id, version, sourceRefs[], platform, osRange, geometry, postures[], capabilities[], limitations[]}
 Rule {id, version, profileIds[], title, rationale, citation, check, suggestedFix}
-Run {id, projectId, profileId, profileVersion, route, recipe, status, startedAt, endedAt, environment, error, coverage[]}
-Artifact {id, runId, evidenceClass, uri, mime, dimensions, sha256, capturedAt, provenance, redactions[]}
+Run {id, projectId, profileId, profileVersion, rulePackId, rulePackVersion, route, recipe, captureStatus, reviewStatus, startedAt, endedAt, environment, error, coverage[]}
+Artifact {id, runId, evidenceClass, uri, mime, dimensions, sha256, capturedAt, provenance, reviewerVerification, redactions[]}
 Finding {id, projectId, runIds[], artifactRefs[], ruleId, ruleVersion, region, observation, expected, reproduction, impact, severity, confidence, proposal, disposition, reviewer, reviewedAt}
 Report {id, projectId, revision, includedFindingIds[], coverageSnapshot, caveats[], narrative, generatedAt, approvedAt, exportRefs[]}
 Proposal {id, reportId, problemMapping[], deliverables[], assumptions[], exclusions[], milestones[], acceptance[], priceDraft, approval}
 Activity {id, projectId, kind, actor, time, authorization, payloadRef}
 
-IDs are stable, dates use ISO 8601 UTC, schema versions are explicit, and imports validate then migrate. A report snapshots profile/rule versions and evidence references. Mutations have audit entries in the cloud phase; local phase records basic change history. Deleting a project removes local records and attached blobs; exported files remain under user control.
+IDs are stable, dates use ISO 8601 UTC, schema versions are explicit, and imports validate then migrate. A report snapshots profile and rule pack versions and evidence references. Mutations have audit entries in the cloud phase; local phase records basic change history. Deleting a project removes local records and attached blobs; exported files remain under user control.
 
 ## Run state machine
 
-DRAFT -> CONFIGURING -> CAPTURING -> AWAITING_REVIEW -> APPROVED -> ARCHIVED.
-CAPTURING may transition to PARTIAL or BLOCKED with a reason and artifact count. PARTIAL can be reviewed with an explicit coverage caveat or retried as a new run. APPROVED means a reviewer signed off on the run's evidence and report; it does not mean the app passed every rule. No state is silently inferred from form completion.
+Capture: NOT_STARTED -> CONFIGURING -> CAPTURING -> COMPLETE, PARTIAL, or BLOCKED. PARTIAL and BLOCKED require reason and artifact count; a retry creates a new attempt. Review: UNREVIEWED -> IN_REVIEW -> APPROVED or REJECTED. A partial run may be reviewed with explicit coverage caveats. APPROVED means reviewer signoff, not that the app passed every rule. No state is silently inferred from form completion.
 
-## Capture and analysis pipeline (future remote worker)
+## Release 1 manual runner and future capture pipeline
+
+In Release 1, an operator dispatches the private GitHub Actions browser audit against a bounded HTTPS `.vercel.app` origin (up to six paths), downloads its private 14-day artifact, and imports a manifest and screenshots. Manifest v1 carries `schemaVersion`, `evidenceClass: chromium-emulation`, `target: {origin, paths}`, `environment: {browser, version, runner, hardware: false}`, `startedAt`, `finishedAt`, `captures: [{path, state, viewport, screenshot, sha256, title}]`, `findings`, and `axe`. The runner job status carries execution failure; a failed job must not import as a complete audit. It uses desktop Chromium on Ubuntu at 430, 657 and 884 by 932 viewports plus in-page resize transition. Import should validate schema and hashes and records operator-supplied provenance, and never treats the result as native/hinge/Safari evidence. The operator exports a report and sends it manually after review. The later cloud pipeline is:
 
 1. Validate target and consent. URL fetches reject private/internal addresses, redirects to such addresses, unsafe protocols and excessive content.
 2. Queue a recipe pinning profile version, engine/runtime, dimensions, locale, state and journey.

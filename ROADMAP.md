@@ -12,18 +12,18 @@ This roadmap keeps the full product group visible while sequencing by evidence i
 
 ## Phase 1: local-first vertical slice
 
-- Build project/dashboard, profile selector, run setup/status, artifact import, coverage matrix, finding editor, report/proposal preview and export/import.
+- Build project/dashboard, profile selector, separate capture/review states, run setup, artifact import, coverage matrix, finding editor, report/proposal preview and export/import.
 - Add a focused foldable rule library and Duo scenario checklist.
 - Build polished responsive UI with accessible states.
-- Add screenshot annotation/redaction, provenance display and explicit missing-evidence prompts.
-- Gate: operator completes an audit from sample or uploaded evidence; a reviewer can approve findings; report has useful fixes and exact caveats; export restores on a fresh browser. No hidden server dependencies.
+- Add provenance display and explicit missing-evidence prompts. Add annotation/redaction after the initial workflow if not yet implemented.
+- Gate: operator manually dispatches the GitHub Actions Chromium runner against an HTTPS `.vercel.app` origin (up to six paths), downloads its private 14-day artifact, imports a manifest v1 with Chromium/Ubuntu environment, target paths, capture state/viewport, screenshot hashes, findings and axe summary, and reviews findings; report has useful fixes and exact caveats; export restores on a fresh browser. No frontend GitHub token or hidden server dependency. Manual export is the delivery mechanism.
 
-## Phase 2: remote web capture
+## Phase 2: automated remote web capture
 
-- Add isolated worker and queue, URL safety, browser version pinning, capture metadata and immutable artifact store.
+- Automate and harden the Phase 1 manual runner with an isolated worker and queue, URL safety, browser version pinning, capture metadata, attestations and immutable artifact store.
 - Cover representative widths/orientations, dynamic type approximations and key web journeys that automation can reach.
 - Add retry/failure reports, visual comparison and candidate rule checks.
-- Gate: reproducible web-rendered screenshot with verified engine/viewport and artifact hash; blocked URLs show blocked status; report claims only web rendering.
+- Gate: reproducible web-rendered screenshot with verified engine/viewport and artifact hash; blocked URLs show blocked status; report claims only web rendering. A checksum is integrity, while provenance requires an attested capture chain.
 
 ## Phase 3: cloud and native simulator
 
@@ -49,10 +49,10 @@ For every feature: owner and user story; data and evidence contract; privacy/abu
 
 1. Visual and navigation shell with honest sample project.
 2. Versioned type/schema and local persistence.
-3. Project/run setup with route/status/coverage.
-4. Artifact import and provenance viewer.
+3. Project/run setup with route, separate capture/review status and coverage.
+4. Manual GitHub Actions browser audit, artifact import and provenance viewer.
 5. Finding editor, rules and review.
-6. Report/proposal compilation and export.
+6. Report/proposal compilation and manually sent export.
 7. Backup/restore and deletion.
 8. Responsive, accessibility and failure-state polish.
 9. CI, preview validation and production deploy.

@@ -26,9 +26,13 @@ Implement solely through a private GitHub repository, GitHub Actions and Vercel 
 
 ## D7. Evidence coverage
 
-A coverage cell records tested, skipped, blocked or unsupported, and the route/evidence class. A run status may be partial or blocked. Why: a neat report must not hide missing postures or inaccessible journeys.
+A coverage cell records tested, skipped, blocked or unsupported, and the route/evidence class. Capture status may be partial or blocked; review status is tracked separately. Why: a neat report must not hide missing postures or inaccessible journeys.
 
-## D8. Proposal quality
+## D8. Manual browser runner and delivery
+
+Release 1 uses a private GitHub Actions Chromium runner manually dispatched against an HTTPS Vercel origin. The operator downloads its short-retention artifact and imports the manifest/screenshots; no frontend GitHub token is used, and artifacts are never committed. An imported checksum confirms integrity but does not attest the capture source. Report delivery is a manually sent export after human review. Phase 2 automates capture with an attested cloud service.
+
+## D9. Proposal quality
 
 A proposal links each deliverable to one or more approved findings, includes specific design changes, assumptions, acceptance checks and retest plan. Why: the email's agency lead magnet is valuable only when its proposal follows observed defects.
 
@@ -44,9 +48,10 @@ A proposal links each deliverable to one or more approved findings, includes spe
 ## Source register
 
 - IdeaBrowser email, October 9, 2026, subject/concept "iPhone Duo-proof apps": free foldable audit; agent captures broken screens; sends evidence report and design proposal; reusable agent skill kit for new devices; optional newsletter of best designs. Internal brief supplied by repository owner; do not publish raw email or contact details.
-- Apple Newsroom, iPhone Duo announcement and October 23 availability. Official source to cite in UI only after URL/date is recorded and checked.
-- Apple Developer documentation on Xcode 27.1 iPhone Duo Simulator and iOS 26 compatibility presentation versus iOS 27 resizing. Official source to cite beside profile behavior; verify exact wording before encoding a rule.
-- Apple Human Interface Guidelines and relevant developer documentation for safe areas, adaptive layout, orientation and controls. Rules must link to the precise applicable page and avoid overstating requirements.
+- Apple Newsroom, iPhone Duo announcement and October 23 availability: https://www.apple.com/newsroom/2026/09/apple-unveils-iphone-duo/ (verified October 9, 2026).
+- Apple Developer, preparing for iPhone Duo: https://developer.apple.com/iphone-duo/prepare/ (verified October 9, 2026). Includes Xcode 27.1 simulator and iOS 26 compatibility presentation versus iOS 27 resizing context; quote precise requirements in rules only after page-level verification.
+- Apple Human Interface Guidelines, Designing for iPhone Duo: https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo (verified October 9, 2026).
+- Apple Developer Tech Talk: https://developer.apple.com/videos/play/tech-talks/111461/ (verified October 9, 2026). Rules must link to precise applicable guidance and avoid overstating requirements.
 
 ## Review record
 
