@@ -21,7 +21,7 @@ The current release has no account, cloud sync, automatic outreach, native simul
 1. Create a project in the studio with the exact `.vercel.app` origin you intend to audit.
 2. In GitHub Actions, run **Browser evidence audit** with `site_url` set to that origin and optionally `paths_json` set to a JSON array of paths.
 3. Download the workflow artifact and select its `manifest.json` plus all PNG screenshots in the project.
-4. Review the run status, findings and limitations. Attach screenshots separately if needed, then approve only findings you can support.
+4. Review the run status, findings and limitations. Review the imported screenshots, then approve only findings you can support.
 5. Export the report and a JSON backup. Review the report before sending it.
 
 CI builds and tests the studio and checks the runner's JavaScript syntax. Vercel deploys the private repo's main branch to the URL above.
