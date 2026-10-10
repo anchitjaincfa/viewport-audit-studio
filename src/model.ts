@@ -3,8 +3,11 @@ export type RunStatus = 'planned' | 'running' | 'completed' | 'blocked';
 export type Severity = 'critical' | 'high' | 'medium' | 'low';
 export type FindingStatus = 'open' | 'reviewing' | 'resolved';
 export type Stage = 'new' | 'contacted' | 'proposal' | 'won' | 'lost';
+export type CoverageStatus = 'untested' | 'tested' | 'skipped' | 'blocked' | 'unsupported';
+export const profiles = [{id:'duo-web-v1',version:'1.0',label:'Duo-inspired web viewport audit',limit:'Desktop Chromium widths only; no native, hinge, Safari, or hardware claim.'},{id:'native-upload-v1',version:'1.0',label:'Operator-supplied native evidence',limit:'Images and device details are supplied by the operator; no automatic device verification.'}] as const;
+export const scenarios = [['outer-portrait','Outer display · portrait'],['outer-landscape','Outer display · landscape'],['expanded-portrait','Expanded display · portrait'],['expanded-landscape','Expanded display · landscape'],['resize','In-place resize and state'],['keyboard','Keyboard and form overlays'],['navigation','Navigation and dialogs'],['text','Large text and focus'],['theme','Light and dark appearance'],['core','Core task completion']] as const;
 export interface Client { id:string; name:string; email:string; company:string; notes:string; stage:Stage; }
-export interface Project { id:string; clientId:string; name:string; url:string; platform:string; notes:string; createdAt:string; isDemo:boolean; checklist:Record<string,boolean>; }
+export interface Project { id:string; clientId:string; name:string; url:string; platform:string; notes:string; createdAt:string; isDemo:boolean; checklist:Record<string,boolean>; profileId?:string; coverage?:Record<string,CoverageStatus>; coverageNotes?:Record<string,string>; }
 export interface Evidence { id:string; projectId:string; title:string; screen:string; state:string; evidenceClass:EvidenceClass; runStatus:RunStatus; observedAt:string; notes:string; imageId?:string; source?:string; sha256?:string; }
 export interface Finding { id:string; projectId:string; title:string; severity:Severity; status:FindingStatus; approved?:boolean; category:string; description:string; impact:string; recommendation:string; evidenceIds:string[]; }
 export interface Data { version:1; clients:Client[]; projects:Project[]; evidence:Evidence[]; findings:Finding[]; selectedProjectId:string|null; }
