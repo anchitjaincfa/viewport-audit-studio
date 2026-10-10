@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 import axe from 'axe-core';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 
 const output = process.env.AUDIT_OUTPUT || 'evidence';
 const startedAt = new Date().toISOString();
@@ -66,7 +66,6 @@ async function audit() {
     locale: 'en-US',
     colorScheme: 'light'
   });
-  await context.routeWebSocket('**/*', (socket) => socket.close());
   await context.route('**/*', async (route) => {
     let allowed = false;
     try {
@@ -137,7 +136,7 @@ async function audit() {
         const screenshot = 'screenshots/capture-' + String(pathIndex).padStart(2, '0') + '-' + state.name + '.png';
         const full = join(output, screenshot);
         await mkdir(join(output, 'screenshots'), { recursive: true });
-        await page.screenshot({ path: full, fullPage: true, animations: 'disabled', timeout: 10000 });
+        await page.screenshot({ path: full, fullPage: false, animations: 'disabled', timeout: 10000 });
         const sha256 = createHash('sha256').update(await readFile(full)).digest('hex');
         manifest.captures.push({
           path,
@@ -151,6 +150,51 @@ async function audit() {
         issue(path, state.name, 'audit-error', 'error', error);
         failed = true;
       }
+    }
+  }
+  for (let pathIndex = 0; pathIndex < paths.length; pathIndex++) {
+    const path = paths[pathIndex];
+    try {
+      await page.setViewportSize({ width: states[0].width, height: states[0].height });
+      await page.goto(origin + path, { waitUntil: 'domcontentloaded', timeout: 15000 });
+      assert(new URL(page.url()).origin === origin, 'Transition navigation left allowed origin');
+      const editable = page.locator('input[type="text"]:not([readonly]):not([disabled]), input[type="search"]:not([readonly]):not([disabled]), input:not([type]):not([readonly]):not([disabled]), textarea:not([readonly]):not([disabled])').first();
+      const hasEditable = await editable.count() > 0;
+      const marker = 'audit-state-' + String(pathIndex);
+      let originalValue = '';
+      if (hasEditable) {
+        originalValue = await editable.inputValue();
+        await editable.fill(marker);
+      }
+      const initialScroll = await page.evaluate(() => {
+        window.scrollTo(0, Math.floor((document.documentElement.scrollHeight - innerHeight) * 0.3));
+        return window.scrollY;
+      });
+      for (const state of [states[2], states[0]]) {
+        await page.setViewportSize({ width: state.width, height: state.height });
+        await page.waitForTimeout(350);
+        const transitionState = state.name === 'open-like' ? 'cover-to-open-transition' : 'open-to-cover-transition';
+        if (hasEditable && await editable.inputValue() !== marker) issue(path, transitionState, 'input-state-lost', 'critical', 'Text input value did not survive viewport resize');
+        const scroll = await page.evaluate(() => window.scrollY);
+        const scrollable = await page.evaluate(() => document.documentElement.scrollHeight > innerHeight + 50);
+        if (initialScroll > 50 && scrollable && scroll < 1) issue(path, transitionState, 'scroll-state-lost', 'warning', 'Scroll position returned to top during viewport resize');
+        const screenshot = 'screenshots/capture-' + String(pathIndex).padStart(2, '0') + '-' + transitionState + '.png';
+        const full = join(output, screenshot);
+        await page.screenshot({ path: full, fullPage: false, animations: 'disabled', timeout: 10000 });
+        manifest.captures.push({
+          path,
+          state: transitionState,
+          viewport: { width: state.width, height: state.height },
+          screenshot,
+          sha256: createHash('sha256').update(await readFile(full)).digest('hex'),
+          title: await page.title()
+        });
+      }
+      if (hasEditable) await editable.fill(originalValue);
+      else issue(path, 'cover-to-open-transition', 'no-editable-input', 'info', 'No editable text input was available for state preservation check');
+    } catch (error) {
+      issue(path, 'viewport-transition', 'transition-error', 'error', error);
+      failed = true;
     }
   }
   await context.close();
