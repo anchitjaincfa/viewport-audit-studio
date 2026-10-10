@@ -5,7 +5,7 @@ export type FindingStatus = 'open' | 'reviewing' | 'resolved';
 export type Stage = 'new' | 'contacted' | 'proposal' | 'won' | 'lost';
 export interface Client { id:string; name:string; email:string; company:string; notes:string; stage:Stage; }
 export interface Project { id:string; clientId:string; name:string; url:string; platform:string; notes:string; createdAt:string; isDemo:boolean; checklist:Record<string,boolean>; }
-export interface Evidence { id:string; projectId:string; title:string; screen:string; state:string; evidenceClass:EvidenceClass; runStatus:RunStatus; observedAt:string; notes:string; imageId?:string; source?:string; }
+export interface Evidence { id:string; projectId:string; title:string; screen:string; state:string; evidenceClass:EvidenceClass; runStatus:RunStatus; observedAt:string; notes:string; imageId?:string; source?:string; sha256?:string; }
 export interface Finding { id:string; projectId:string; title:string; severity:Severity; status:FindingStatus; approved?:boolean; category:string; description:string; impact:string; recommendation:string; evidenceIds:string[]; }
 export interface Data { version:1; clients:Client[]; projects:Project[]; evidence:Evidence[]; findings:Finding[]; selectedProjectId:string|null; }
 export const checks = [
@@ -69,7 +69,7 @@ export function importManifest(data:Data,projectId:string,m:RunnerManifest):{evi
     if(!viewport||!Number.isFinite(viewport.width)||!Number.isFinite(viewport.height))throw Error('Invalid viewport');
     const source=[m.finishedAt||'',origin,c.path,c.state,c.screenshot].join('|');
     if(data.evidence.some(e=>e.source===source))throw Error('This manifest was already imported');
-    added.push({id:id(),projectId,title:c.path+' — '+c.state,screen:viewport.width+' × '+viewport.height+' Chromium viewport',state:c.state,evidenceClass:'browser-emulation',runStatus:m.runStatus==='complete'?'completed':'blocked',observedAt:(m.finishedAt||today()).slice(0,10),notes:'Operator-imported manifest; screenshot and checksum have not been independently verified. File: '+c.screenshot+'; SHA-256: '+c.sha256,source});
+    added.push({id:id(),projectId,title:c.path+' — '+c.state,screen:viewport.width+' × '+viewport.height+' Chromium viewport',state:c.state,evidenceClass:'browser-emulation',runStatus:m.runStatus==='complete'?'completed':'blocked',observedAt:(m.finishedAt||today()).slice(0,10),notes:'Operator-imported manifest; screenshot hash is checked at import, but source provenance remains operator supplied. File: '+c.screenshot+'; SHA-256: '+c.sha256,sha256:c.sha256,source});
   }
   const fs:Finding[]=[];
   for(const item of m.findings){
