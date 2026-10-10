@@ -14,6 +14,7 @@ const states = [
 const manifest = {
   schemaVersion: 1,
   evidenceClass: 'chromium-emulation',
+  runStatus: 'running',
   target: { origin: '', paths: [] },
   environment: { browser: 'Chromium', version: '', runner: 'GitHub Actions ubuntu-latest', hardware: false },
   startedAt,
@@ -53,6 +54,7 @@ function validateInputs() {
 async function saveManifest() {
   await mkdir(output, { recursive: true });
   manifest.finishedAt = new Date().toISOString();
+  manifest.runStatus = failed ? (manifest.captures.length ? 'partial' : 'blocked') : 'complete';
   await writeFile(join(output, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 }
 async function audit() {
