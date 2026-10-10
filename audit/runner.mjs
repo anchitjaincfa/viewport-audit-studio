@@ -25,6 +25,8 @@ const manifest = {
 };
 let failed = false;
 let browser;
+function withTimeout(promise, ms, label) { let timer; return Promise.race([promise, new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(label + ' timed out')), ms); })]).finally(() => clearTimeout(timer)); }
+function assertTarget(response, page, expected) { assert(response && response.status() >= 200 && response.status() < 300, 'Page returned a non-success HTTP status'); const final = new URL(page.url()); assert(final.href === expected, 'Page redirected away from the requested path'); return { status: response.status(), finalUrl: final.href }; }
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
@@ -63,6 +65,7 @@ async function audit() {
   manifest.environment.version = browser.version();
   const context = await browser.newContext({
     serviceWorkers: 'block',
+    bypassCSP: true,
     acceptDownloads: false,
     reducedMotion: 'reduce',
     locale: 'en-US',
@@ -92,10 +95,9 @@ async function audit() {
       await page.setViewportSize({ width: state.width, height: state.height });
       try {
         const response = await page.goto(origin + path, { waitUntil: 'domcontentloaded', timeout: 15000 });
-        assert(new URL(page.url()).origin === origin, 'Navigation left allowed origin');
-        assert(response && response.status() < 500, 'Navigation returned a server error');
-        await page.evaluate(() => document.fonts.ready);
+        await withTimeout(page.evaluate(() => document.fonts.ready), 5000, 'Fonts');
         await page.waitForTimeout(350);
+        const navigation = assertTarget(response, page, origin + path);
         const checks = await page.evaluate(() => {
           const doc = document.documentElement;
           const controls = [...document.querySelectorAll('button, a, input, select, textarea')];
@@ -119,7 +121,7 @@ async function audit() {
         for (const error of consoleErrors.slice(0, 10)) issue(path, state.name, 'browser-console', 'warning', error);
         try {
           await page.addScriptTag({ content: axe.source });
-          const results = await page.evaluate(async () => window.axe.run(document, { resultTypes: ['violations'] }));
+          const results = await withTimeout(page.evaluate(async () => window.axe.run(document, { resultTypes: ['violations'] })), 15000, 'Axe');
           manifest.axe.push({
             path,
             state: state.name,
@@ -143,11 +145,14 @@ async function audit() {
         manifest.captures.push({
           path,
           state: state.name,
+          status: navigation.status,
+          finalUrl: navigation.finalUrl,
           viewport: { width: state.width, height: state.height },
           screenshot,
           sha256,
           title: checks.title
         });
+        await saveManifest();
       } catch (error) {
         issue(path, state.name, 'audit-error', 'error', error);
         failed = true;
@@ -158,9 +163,10 @@ async function audit() {
     const path = paths[pathIndex];
     try {
       await page.setViewportSize({ width: states[0].width, height: states[0].height });
-      await page.goto(origin + path, { waitUntil: 'domcontentloaded', timeout: 15000 });
-      assert(new URL(page.url()).origin === origin, 'Transition navigation left allowed origin');
-      const editable = page.locator('input[type="text"]:not([readonly]):not([disabled]), input[type="search"]:not([readonly]):not([disabled]), input:not([type]):not([readonly]):not([disabled]), textarea:not([readonly]):not([disabled])').first();
+      const response = await page.goto(origin + path, { waitUntil: 'domcontentloaded', timeout: 15000 });
+      await page.waitForTimeout(350);
+      const navigation = assertTarget(response, page, origin + path);
+      const editable = page.locator('input[type="text"]:not([readonly]):not([disabled]):visible, input[type="search"]:not([readonly]):not([disabled]):visible, input:not([type]):not([readonly]):not([disabled]):visible, textarea:not([readonly]):not([disabled]):visible').first();
       const hasEditable = await editable.count() > 0;
       const marker = 'audit-state-' + String(pathIndex);
       let originalValue = '';
@@ -186,11 +192,14 @@ async function audit() {
         manifest.captures.push({
           path,
           state: transitionState,
+          status: navigation.status,
+          finalUrl: navigation.finalUrl,
           viewport: { width: state.width, height: state.height },
           screenshot,
           sha256: createHash('sha256').update(await readFile(full)).digest('hex'),
           title: await page.title()
         });
+        await saveManifest();
       }
       if (hasEditable) await editable.fill(originalValue);
       else issue(path, 'cover-to-open-transition', 'no-editable-input', 'info', 'No editable text input was available for state preservation check');
