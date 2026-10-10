@@ -44,7 +44,7 @@ export function load():Data { try { const raw=localStorage.getItem(key); if(!raw
 export function save(data:Data):boolean { try { localStorage.setItem(key,JSON.stringify(data)); return true; } catch { return false; } }
 export const evidenceLabel=(v:EvidenceClass):string=>({'native-screenshot':'Native screenshot','browser-emulation':'Browser emulation','owner-supplied':'Owner supplied','demo-sample':'Sample only'}[v]);
 export const readiness=(_data:Data,p:Project):{done:number,total:number,percent:number}=>{const done=checks.filter(([k])=>p.checklist[k]).length;return {done,total:checks.length,percent:Math.round(done/checks.length*100)}};
-export const canClaimNative=(items:Evidence[]):boolean=>false; // A user-uploaded image cannot verify native device behavior.
+export const canClaimNative=(_items:Evidence[]):boolean=>false; // A user-uploaded image cannot verify native device behavior.
 export const reportLabel=(p:Project,items:Evidence[]):string=>p.isDemo?'SAMPLE REPORT — no real audit performed':'DRAFT REPORT — native behavior unverified';
 const dbName='viewport-audit-studio-images';
 const storeName='images';
