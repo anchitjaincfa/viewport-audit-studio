@@ -17,10 +17,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Check for app
+        id: app
+        run: echo "present=$([ -f package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: Install app dependencies
+        if: steps.app.outputs.present == 'true'
         run: |
           if [ -f package-lock.json ]; then npm ci; else npm install; fi
       - name: Build
+        if: steps.app.outputs.present == 'true'
         run: npm run build
       - name: Test
+        if: steps.app.outputs.present == 'true'
         run: npm test --if-present
